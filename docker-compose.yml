@@ -10,6 +10,11 @@ services:
     volumes:
       - valkey_data:/data
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
 
   # ── Judge0 (code execution engine) ──────────────────────────────────────────
   judge0-server:
@@ -24,6 +29,11 @@ services:
     depends_on:
       - judge0-db
       - judge0-redis
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
 
   judge0-workers:
     image: judge0/judge0:1.13.1
@@ -36,6 +46,11 @@ services:
     depends_on:
       - judge0-db
       - judge0-redis
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 1G
 
   judge0-db:
     image: postgres:13-alpine
@@ -46,11 +61,21 @@ services:
     volumes:
       - judge0_db_data:/var/lib/postgresql/data
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
 
   judge0-redis:
     image: redis:7-alpine
     container_name: assessment_judge0_redis
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.3'
+          memory: 128M
 
   # ── MinIO (object storage for snapshots/recordings) ─────────────────────────
   minio:
@@ -66,6 +91,11 @@ services:
     volumes:
       - minio_data:/data
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
 
 volumes:
   valkey_data:
