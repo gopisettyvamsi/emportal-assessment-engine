@@ -1,0 +1,73 @@
+version: '3.8'
+
+services:
+  # ── Valkey (free Redis fork) ─────────────────────────────────────────────────
+  valkey:
+    image: valkey/valkey:7.2-alpine
+    container_name: assessment_valkey
+    ports:
+      - "6379:6379"
+    volumes:
+      - valkey_data:/data
+    restart: unless-stopped
+
+  # ── Judge0 (code execution engine) ──────────────────────────────────────────
+  judge0-server:
+    image: judge0/judge0:1.13.1
+    container_name: assessment_judge0
+    ports:
+      - "2358:2358"
+    volumes:
+      - ./judge0.conf:/judge0.conf:ro
+    privileged: true
+    restart: unless-stopped
+    depends_on:
+      - judge0-db
+      - judge0-redis
+
+  judge0-workers:
+    image: judge0/judge0:1.13.1
+    container_name: assessment_judge0_workers
+    command: ["./scripts/workers"]
+    volumes:
+      - ./judge0.conf:/judge0.conf:ro
+    privileged: true
+    restart: unless-stopped
+    depends_on:
+      - judge0-db
+      - judge0-redis
+
+  judge0-db:
+    image: postgres:13-alpine
+    container_name: assessment_judge0_db
+    environment:
+      POSTGRES_PASSWORD: judge0
+      POSTGRES_DB: judge0
+    volumes:
+      - judge0_db_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  judge0-redis:
+    image: redis:7-alpine
+    container_name: assessment_judge0_redis
+    restart: unless-stopped
+
+  # ── MinIO (object storage for snapshots/recordings) ─────────────────────────
+  minio:
+    image: minio/minio:latest
+    container_name: assessment_minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    restart: unless-stopped
+
+volumes:
+  valkey_data:
+  judge0_db_data:
+  minio_data:
