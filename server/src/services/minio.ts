@@ -11,11 +11,16 @@ const client = new Client({
 const BUCKET = process.env.MINIO_BUCKET ?? 'assessment-media'
 
 async function ensureBucket() {
-  const exists = await client.bucketExists(BUCKET)
-  if (!exists) await client.makeBucket(BUCKET)
+  try {
+    const exists = await client.bucketExists(BUCKET)
+    if (!exists) await client.makeBucket(BUCKET)
+    console.log(`MinIO ready — bucket: ${BUCKET}`)
+  } catch {
+    console.warn('MinIO not available — start Docker to enable snapshot storage')
+  }
 }
 
-ensureBucket().catch(console.error)
+ensureBucket()
 
 export async function uploadSnapshot(buffer: Buffer, filename: string): Promise<string> {
   await client.putObject(BUCKET, filename, buffer, buffer.length, { 'Content-Type': 'image/jpeg' })
